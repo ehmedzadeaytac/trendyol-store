@@ -1,54 +1,86 @@
-import Link from "next/link";
 import ProductCard from "@/components/ProductCard";
-import { categories, products } from "@/lib/products";
+import { products } from "@/lib/products";
+
+type QueryValue = string | string[] | undefined;
 
 interface ProductsPageProps {
-  searchParams: Promise<{ category?: string }>;
+  searchParams: Promise<{
+    category?: QueryValue;
+    search?: QueryValue;
+    sort?: QueryValue;
+  }>;
+}
+
+function getValue(value: QueryValue) {
+  return Array.isArray(value) ? value[0] ?? "" : value ?? "";
 }
 
 export default async function ProductsPage({ searchParams }: ProductsPageProps) {
-  const { category } = await searchParams;
-  const selectedCategory = typeof category === "string" ? category : "";
+  const query = await searchParams;
 
-  const filteredProducts = selectedCategory
-    ? products.filter((product) => product.category === selectedCategory)
-    : products;
+  const category = getValue(query.category);
+  const search = getValue(query.search);
+  const sort = getValue(query.sort);
+
+  const filteredProducts = products.filter((product) => {
+    const matchesCategory = !category || product.category === category;
+    const matchesSearch = product.name.toLowerCase().includes(search.toLowerCase());
+
+    return matchesCategory && matchesSearch;
+  });
+
+  if (sort === "price-asc") {
+    filteredProducts.sort((a, b) => a.price - b.price);
+  }
+
+  if (sort === "price-desc") {
+    filteredProducts.sort((a, b) => b.price - a.price);
+  }
 
   return (
-    <div>
-      <h1 className="text-4xl font-bold">Products</h1>
+    <section>
+      <h1 className="text-4xl font-bold">{category || "All Products"}</h1>
       <p className="mt-2 text-gray-500">Explore our latest technology products.</p>
 
-      <div className="mt-8 grid gap-6 md:grid-cols-[200px_1fr]">
-        <aside className="h-fit rounded-2xl border border-gray-200 bg-white p-5">
-          <h2 className="mb-4 font-semibold">Categories</h2>
+      <form action="/products" method="GET" className="mt-6 flex flex-wrap gap-3">
+        <input type="hidden" name="category" value={category} />
 
-          <div className="flex flex-col gap-2 text-sm">
-            <Link
-              href="/products"
-              className={selectedCategory === "" ? "font-semibold text-orange-500" : "text-gray-600 hover:text-orange-500"}
-            >
-              All Products ({products.length})
-            </Link>
+        <input
+          type="text"
+          name="search"
+          defaultValue={search}
+          placeholder="Search products..."
+          className="min-w-0 flex-1 rounded-lg border border-gray-300 bg-white p-3 outline-none focus:border-orange-500"
+        />
 
-            {categories.map((item) => (
-              <Link
-                key={item}
-                href={{ pathname: "/products", query: { category: item } }}
-                className={selectedCategory === item ? "font-semibold text-orange-500" : "text-gray-600 hover:text-orange-500"}
-              >
-                {item} ({products.filter((product) => product.category === item).length})
-              </Link>
-            ))}
-          </div>
-        </aside>
+        <select
+          name="sort"
+          defaultValue={sort}
+          className="rounded-lg border border-gray-300 bg-white p-3"
+        >
+          <option value="">Sort: Default</option>
+          <option value="price-asc">Price: Low to High</option>
+          <option value="price-desc">Price: High to Low</option>
+        </select>
 
+        <button className="rounded-lg bg-orange-500 px-5 py-3 font-semibold text-white transition hover:bg-orange-600">
+          Apply
+        </button>
+      </form>
+
+      <p className="my-5 text-sm text-gray-500">{filteredProducts.length} products found</p>
+
+      {filteredProducts.length === 0 ? (
+        <div className="rounded-2xl border border-gray-200 bg-white p-10 text-center text-gray-500">
+          No products found. Try another search.
+        </div>
+      ) : (
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {filteredProducts.map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}
         </div>
-      </div>
-    </div>
+      )}
+    </section>
   );
 }

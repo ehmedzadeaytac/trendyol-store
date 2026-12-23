@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import BackButton from "@/components/BackButton";
 import CommentSection from "@/components/CommentSection";
 import LikeButton from "@/components/LikeButton";
 import QuantitySelector from "@/components/QuantitySelector";
@@ -25,12 +26,16 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-wrap gap-2 text-sm text-gray-500">
-        <Link href="/" className="hover:text-orange-500">Home</Link>
-        <span>/</span>
-        <Link href="/products" className="hover:text-orange-500">Products</Link>
-        <span>/</span>
-        <span className="text-gray-900">{product.name}</span>
+      <div className="flex flex-wrap items-center gap-4">
+        <BackButton />
+
+        <div className="flex flex-wrap gap-2 text-sm text-gray-500">
+          <Link href="/" className="hover:text-orange-500">Home</Link>
+          <span>/</span>
+          <Link href="/products" className="hover:text-orange-500">Products</Link>
+          <span>/</span>
+          <span className="text-gray-900">{product.name}</span>
+        </div>
       </div>
 
       <section className="grid gap-8 rounded-2xl border border-gray-200 bg-white p-6 md:grid-cols-2">
